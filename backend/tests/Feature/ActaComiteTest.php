@@ -162,6 +162,19 @@ class ActaComiteTest extends TestCase
             ->assertStatus(201)->assertJsonPath('numero', 114);
     }
 
+    /** La migración deja la última acta existente en 113 (22 actas -> 92..113). */
+    public function test_migracion_consecutivo_deja_la_ultima_acta_en_113(): void
+    {
+        for ($i = 1; $i <= 22; $i++) {
+            \App\Models\ActaComite::create(['numero' => $i, 'estado' => 'aprobada']);
+        }
+
+        (require database_path('migrations/2026_11_03_100100_set_consecutivo_inicial_actas_comite.php'))->up();
+
+        $this->assertSame(92, (int) \App\Models\ActaComite::min('numero'));
+        $this->assertSame(113, (int) \App\Models\ActaComite::max('numero'));
+    }
+
     public function test_generar_crea_acta_con_creditos_elegibles(): void
     {
         $credito = $this->crearCreditoEnComiteEvaluacion();

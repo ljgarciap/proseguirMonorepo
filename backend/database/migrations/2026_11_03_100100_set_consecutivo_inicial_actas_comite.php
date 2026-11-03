@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\DB;
  * (regla del proyecto: nada de negocio hardcodeado), ajustable desde
  * /configuraciones sin deploy.
  *
- * Las actas ya existentes con numero menor al inicial se desplazan
- * preservando su orden relativo (la más antigua queda en el inicial).
+ * Las actas ya existentes se desplazan preservando su orden relativo de
+ * modo que la ÚLTIMA quede en 113 y la siguiente en generarse sea la 114
+ * (ej.: 1 acta -> 113; 22 actas -> de la 92 a la 113). Solo se desplazan
+ * hacia arriba, y solo si la más alta es menor que 113.
  */
 return new class extends Migration
 {
@@ -30,9 +32,9 @@ return new class extends Migration
             'updated_at' => now(),
         ]);
 
-        $min = DB::table('actas_comite')->min('numero');
-        if ($min !== null && $min < self::INICIAL) {
-            $offset = self::INICIAL - $min;
+        $max = DB::table('actas_comite')->max('numero');
+        if ($max !== null && $max < self::INICIAL) {
+            $offset = self::INICIAL - $max;
             // Descendente para no chocar con el índice único durante el UPDATE.
             DB::table('actas_comite')->orderByDesc('numero')->get(['id', 'numero'])
                 ->each(fn ($a) => DB::table('actas_comite')->where('id', $a->id)->update(['numero' => $a->numero + $offset]));
