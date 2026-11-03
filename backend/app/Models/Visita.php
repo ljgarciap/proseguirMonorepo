@@ -23,6 +23,7 @@ class Visita extends Model
         'monto_solicitado',
         'plazo',
         'amortizacion_id',
+        'amortizacion_otro',
         'destino_recurso',
         'garantia',
         'fuente_pago'

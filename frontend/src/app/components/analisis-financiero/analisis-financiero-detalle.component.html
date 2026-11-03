@@ -42,7 +42,7 @@
       <div class="info-fields">
         <div><span class="field-label">Tipo de crédito</span><span class="field-value">{{ credito.solicitud_credito?.tipo_credito?.nombre || '—' }}</span></div>
         <div><span class="field-label">Monto solicitado</span><span class="field-value">$ {{ (credito.solicitud_credito?.monto_solicitado || 0) | number:'1.0-0':'es-CO' }}</span></div>
-        <div><span class="field-label">Plazo / amortización</span><span class="field-value">{{ credito.solicitud_credito?.plazo_meses || '—' }} meses / {{ credito.solicitud_credito?.amortizacion?.nombre || '—' }}</span></div>
+        <div><span class="field-label">Plazo / amortización</span><span class="field-value">{{ credito.solicitud_credito?.plazo_meses || '—' }} meses / {{ credito.solicitud_credito?.amortizacion?.nombre || '—' }}<ng-container *ngIf="credito.solicitud_credito?.amortizacion_otro"> — {{ credito.solicitud_credito.amortizacion_otro }}</ng-container></span></div>
       </div>
     </div>
   </div>

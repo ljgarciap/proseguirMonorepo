@@ -116,7 +116,12 @@ class ActaComiteController extends Controller
             $ultimaAprobada = ActaComite::where('estado', 'aprobada')->orderByDesc('numero')->first();
 
             $acta = ActaComite::create([
-                'numero' => (ActaComite::max('numero') ?? 0) + 1,
+                // Consecutivo global; nunca menor al inicial parametrizado (113 por
+                // pedido del cliente, ver migración set_consecutivo_inicial_actas_comite).
+                'numero' => max(
+                    (ActaComite::max('numero') ?? 0) + 1,
+                    (int) \App\Services\ConfiguracionService::get('ACTA_COMITE_CONSECUTIVO_INICIAL', 1)
+                ),
                 'estado' => 'pendiente',
                 'asistentes' => $ultimaAprobada->asistentes ?? [],
                 'orden_dia' => $this->ordenDiaInicial($ultimaAprobada),

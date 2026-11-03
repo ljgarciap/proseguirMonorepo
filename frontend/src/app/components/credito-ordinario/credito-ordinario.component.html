@@ -390,7 +390,7 @@
                   <h5>✍️ Carga de Garantías Firmadas</h5>
                   <p>El cliente o comercial debe descargar los borradores, firmarlos y cargar las garantías formalizadas completas en un solo PDF.</p>
                   <input type="file" id="file-garantias" (change)="onFileUpload($event, 'garantias_firmadas')" 
-                         [disabled]="!(activeRole === 'cliente' || activeRole === 'coordinador_comercial' || activeRole === 'superadmin')" accept=".pdf" class="file-input-hide">
+                         [disabled]="!(activeRole === 'cliente' || activeRole === 'coordinador_comercial' || activeRole === 'superadmin')" [attr.accept]="activeRole === 'cliente' ? '.pdf,.doc,.docx,.xls,.xlsx' : '.pdf'" class="file-input-hide">
                   <label for="file-garantias" class="btn-pro secondary sm btn-upload">
                     <span class="material-symbols-outlined">upload</span>
                     {{ selectedCredito.documentos?.garantias_firmadas ? 'Reemplazar Garantías' : 'Cargar Garantías' }}
@@ -710,7 +710,7 @@
                   <span class="doc-status-pill error" *ngIf="docFileCount(doc) === 0">Pendiente</span>
 
                   <div class="action-inline-upload" *ngIf="['aprobada_garantias', 'formalizacion_garantias'].includes(selectedCredito.estado) && !etapa4PendienteGestion && ['cliente', 'coordinador_comercial', 'superadmin'].includes(activeRole)">
-                    <input type="file" id="inline-file-{{doc.key}}" (change)="onMultiFileUpload($event, doc.key)" accept=".pdf" multiple hidden>
+                    <input type="file" id="inline-file-{{doc.key}}" (change)="onMultiFileUpload($event, doc.key)" [attr.accept]="activeRole === 'cliente' ? '.pdf,.doc,.docx,.xls,.xlsx' : '.pdf'" multiple hidden>
                     <label for="inline-file-{{doc.key}}" class="btn-inline-upload">Subir</label>
                   </div>
 

@@ -696,17 +696,12 @@ export class ClientUploadComponent implements OnInit {
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   ];
 
-  private esEtapa1Cliente(): boolean {
-    const estadoCredito = this.activeRequest?.solicitud_credito?.credito_ordinario?.estado;
-    return ['completar_solicitud', 'completar_solicitud_constructor', 'revision_documental', 'validacion_documental_constructor']
-      .includes(estadoCredito);
-  }
-
   onFileSelectedForItem(event: any, itemId: number): void {
     const file = event.target.files[0];
     if (!file) return;
 
-    const esEtapa1 = this.esEtapa1Cliente();
+    // Ajuste cliente 2026-11-03: Word/Excel en toda carga del cliente, no solo Etapa 1.
+    const esEtapa1 = true;
     const mimesPermitidos = esEtapa1
       ? ['application/pdf', ...ClientUploadComponent.MIMES_OFFICE]
       : ['application/pdf'];

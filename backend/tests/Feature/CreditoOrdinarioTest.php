@@ -677,15 +677,13 @@ class CreditoOrdinarioTest extends TestCase
     }
 
     /**
-     * SCRUM-328: fuera de Etapa 1 (ej. Etapa 4 de garantías, donde
-     * 'cliente' también figura como rol autorizado) la restricción sigue
-     * siendo estrictamente PDF — la ampliación de formatos es específica
-     * de Etapa 1, no un relajo general.
+     * Ajuste cliente 2026-11-03: Word/Excel en TODAS las cargas del rol
+     * cliente (antes solo Etapa 1, SCRUM-328) — incluye Etapa 4 (garantías).
      */
-    public function test_scrum328_docx_se_rechaza_fuera_de_etapa1(): void
+    public function test_cliente_puede_subir_docx_fuera_de_etapa1(): void
     {
         [$creditoId, $item] = $this->creditoConPresetEtapa1();
-        CreditoOrdinario::find($creditoId)->update(['estado' => 'aprobada_garantias']);
+        CreditoOrdinario::find($creditoId)->update(['estado' => 'aprobada_garantias', 'solicitud_gestionada' => true]);
         $campo = 'req_item_' . $item->id;
 
         Passport::actingAs($this->cliente);
@@ -693,7 +691,21 @@ class CreditoOrdinarioTest extends TestCase
             'accion' => 'subir_archivo',
             'campo_documento' => $campo,
             'archivos' => [UploadedFile::fake()->create('soporte.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')],
-        ], ['X-Active-Role' => 'cliente'])->assertStatus(422);
+        ], ['X-Active-Role' => 'cliente'])->assertStatus(200);
+    }
+
+    /** Los demás roles siguen en solo PDF fuera de Etapa 1. */
+    public function test_docx_se_rechaza_para_rol_no_cliente(): void
+    {
+        [$creditoId, $item] = $this->creditoConPresetEtapa1();
+        CreditoOrdinario::find($creditoId)->update(['estado' => 'aprobada_garantias', 'solicitud_gestionada' => true]);
+
+        Passport::actingAs($this->coordinador ?? $this->cliente);
+        $this->postJson("/api/creditos/{$creditoId}/transition", [
+            'accion' => 'subir_archivo',
+            'campo_documento' => 'req_item_' . $item->id,
+            'archivos' => [UploadedFile::fake()->create('soporte.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')],
+        ], ['X-Active-Role' => 'coordinador_comercial'])->assertStatus(422);
     }
 
     /**

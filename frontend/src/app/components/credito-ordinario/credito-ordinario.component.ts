@@ -543,8 +543,14 @@ export class CreditoOrdinarioComponent implements OnInit {
     const file = target.files?.[0];
     if (!file) return;
 
-    if (file.type !== 'application/pdf') {
-      Swal.fire('Formato Inválido', 'Solo se permite subir archivos en formato PDF.', 'warning');
+    const esCliente = this.activeRole === 'cliente';
+    const permitidos = esCliente
+      ? ['application/pdf', ...CreditoOrdinarioComponent.MIMES_OFFICE]
+      : ['application/pdf'];
+    if (!permitidos.includes(file.type)) {
+      Swal.fire('Formato Inválido', esCliente
+        ? 'Solo se permite subir archivos en formato PDF, Word o Excel.'
+        : 'Solo se permite subir archivos en formato PDF.', 'warning');
       return;
     }
 
@@ -578,8 +584,8 @@ export class CreditoOrdinarioComponent implements OnInit {
     // Etapa 1 en revision_documental/validacion_documental_constructor
     // (una vez que Comercial ya inició la revisión), no solo mientras arma
     // la solicitud — mismo criterio que CreditoOrdinarioController::transition().
-    const esEtapa1Cliente = this.activeRole === 'cliente'
-      && ['completar_solicitud', 'completar_solicitud_constructor', 'revision_documental', 'validacion_documental_constructor'].includes(this.selectedCredito?.estado);
+    // Ajuste cliente 2026-11-03: el cliente puede Word/Excel en cualquier etapa.
+    const esEtapa1Cliente = this.activeRole === 'cliente';
     const mimesPermitidos = esEtapa1Cliente
       ? ['application/pdf', ...CreditoOrdinarioComponent.MIMES_OFFICE]
       : ['application/pdf'];

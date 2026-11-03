@@ -110,6 +110,7 @@ export class SolicitudesCreditoComponent implements OnInit {
     monto_solicitado: null,
     plazo_meses: null,
     amortizacion_id: '',
+    amortizacion_otro: '',
     destino_recurso: '',
     garantia: '',
     fuente_pago: '',
@@ -269,6 +270,7 @@ export class SolicitudesCreditoComponent implements OnInit {
     this.form.monto_solicitado = visit.monto_solicitado || null;
     this.form.plazo_meses = visit.plazo || null;
     this.form.amortizacion_id = visit.amortizacion_id || '';
+    this.form.amortizacion_otro = visit.amortizacion_otro || '';
     this.form.destino_recurso = visit.destino_recurso || '';
     this.form.garantia = visit.garantia || '';
     this.form.fuente_pago = visit.fuente_pago || '';
@@ -362,6 +364,7 @@ export class SolicitudesCreditoComponent implements OnInit {
     this.form.monto_solicitado = req.monto_solicitado || null;
     this.form.plazo_meses = req.plazo_meses || null;
     this.form.amortizacion_id = req.amortizacion_id || '';
+    this.form.amortizacion_otro = req.amortizacion_otro || '';
     this.form.destino_recurso = req.destino_recurso || '';
     this.form.garantia = req.garantia || '';
     this.form.fuente_pago = req.fuente_pago || '';
@@ -479,10 +482,17 @@ export class SolicitudesCreditoComponent implements OnInit {
     this.selectedPresetDocs = preset ? (preset.requirements || []) : [];
   }
 
+  // Ajuste cliente 2026-11-03: "Otros" exige especificar cuál amortización.
+  esAmortizacionOtros(): boolean {
+    const am = this.amortizaciones.find(a => String(a.id) === String(this.form.amortizacion_id));
+    return am?.codigo === 'OTROS';
+  }
+
   // Validate form before submit
   isFormValid(): boolean {
     if (!this.form.cliente_id && !this.form.numero_documento) return false;
     if (!this.form.tipo_credito_id || !this.form.monto_solicitado || !this.form.plazo_meses || !this.form.amortizacion_id) return false;
+    if (this.esAmortizacionOtros() && !String(this.form.amortizacion_otro || '').trim()) return false;
     if (this.isTipoCreditoConstructor() && (!this.form.proyecto || !this.form.proyecto_direccion || !this.form.proyecto_departamento_id || !this.form.proyecto_ciudad_id)) return false;
     if (!this.form.destino_recurso || !this.form.fuente_pago) return false;
     if (!this.form.correo_notificacion || !this.form.asunto_notificacion || !this.form.mensaje_notificacion) return false;
@@ -565,6 +575,7 @@ export class SolicitudesCreditoComponent implements OnInit {
       monto_solicitado: this.form.monto_solicitado,
       plazo_meses: this.form.plazo_meses,
       amortizacion_id: this.form.amortizacion_id,
+      amortizacion_otro: this.esAmortizacionOtros() ? this.form.amortizacion_otro : null,
       destino_recurso: this.form.destino_recurso,
       garantia: this.form.garantia,
       fuente_pago: this.form.fuente_pago
@@ -641,6 +652,7 @@ export class SolicitudesCreditoComponent implements OnInit {
       monto_solicitado: null,
       plazo_meses: null,
       amortizacion_id: '',
+    amortizacion_otro: '',
       destino_recurso: '',
       garantia: '',
       fuente_pago: '',

@@ -69,6 +69,7 @@ class SolicitudCreditoController extends Controller
             'proyecto' => 'nullable|string',
             'plazo_meses' => 'required|integer|min:1',
             'amortizacion_id' => 'required|exists:amortizaciones,id',
+            'amortizacion_otro' => [Rule::requiredIf(fn () => \App\Models\Amortizacion::esOtros($request->amortizacion_id)), 'nullable', 'string', 'max:255'],
             'destino_recurso' => 'required|string',
             'garantia' => 'nullable|string',
             'fuente_pago' => 'required|string',
@@ -248,6 +249,7 @@ class SolicitudCreditoController extends Controller
                 'monto_solicitado' => $validated['monto_solicitado'],
                 'plazo_meses' => $validated['plazo_meses'],
                 'amortizacion_id' => $validated['amortizacion_id'],
+                'amortizacion_otro' => \App\Models\Amortizacion::esOtros($validated['amortizacion_id']) ? trim($validated['amortizacion_otro'] ?? '') : null,
                 'destino_recurso' => $validated['destino_recurso'],
                 'garantia' => $validated['garantia'] ?? null,
                 'fuente_pago' => $validated['fuente_pago'],
@@ -395,10 +397,14 @@ class SolicitudCreditoController extends Controller
             'monto_solicitado' => 'required|numeric|min:0.01',
             'plazo_meses' => 'required|integer|min:1',
             'amortizacion_id' => 'required|exists:amortizaciones,id',
+            'amortizacion_otro' => [Rule::requiredIf(fn () => \App\Models\Amortizacion::esOtros($request->amortizacion_id)), 'nullable', 'string', 'max:255'],
             'destino_recurso' => 'required|string',
             'garantia' => 'nullable|string',
             'fuente_pago' => 'required|string',
         ]);
+        if (!\App\Models\Amortizacion::esOtros($validated['amortizacion_id'])) {
+            $validated['amortizacion_otro'] = null;
+        }
 
         // SCRUM-159 (hallazgo Senior Reviewer): tipo_credito_id no se puede
         // cambiar si ya existe un CreditoOrdinario (workflow BPMN) asociado

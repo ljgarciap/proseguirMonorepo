@@ -213,7 +213,10 @@ class CreditoOrdinarioController extends Controller
         // frontend, ver credito-ordinario.component.html).
         $mimesPermitidos = 'pdf';
         $estadosEtapa1Cliente = ['completar_solicitud', 'completar_solicitud_constructor', 'revision_documental', 'validacion_documental_constructor'];
-        if ($activeRole === 'cliente' && in_array($credito->estado, $estadosEtapa1Cliente, true)) {
+        // Ajuste cliente 2026-11-03: Word/Excel en TODAS las cargas del rol
+        // cliente (garantías firmadas incluidas), no solo en Etapa 1. Los
+        // demás roles siguen en "solo PDF".
+        if ($activeRole === 'cliente') {
             $mimesPermitidos = 'pdf,doc,docx,xls,xlsx';
         }
 

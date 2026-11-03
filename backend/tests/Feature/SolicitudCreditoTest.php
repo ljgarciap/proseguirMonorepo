@@ -262,6 +262,57 @@ class SolicitudCreditoTest extends TestCase
      * largo y espere 201 pasaría igual sin el fix — se valida el tipo real
      * de columna en el schema, no el comportamiento de inserción.
      */
+    private function payloadSolicitudBasico(array $extra = []): array
+    {
+        return array_merge([
+            'cliente_id' => $this->clientNatural->id,
+            'tipo_credito_id' => $this->creditoOrdinario->id,
+            'monto_solicitado' => 20000000.00,
+            'plazo_meses' => 12,
+            'amortizacion_id' => $this->amortizacionMensual->id,
+            'destino_recurso' => 'Capital de trabajo',
+            'fuente_pago' => 'Ingresos operacionales',
+            'correo_notificacion' => 'juan@test.com',
+            'asunto_notificacion' => 'Documentación',
+            'mensaje_notificacion' => 'Adjunta los archivos.',
+            'document_preset_id' => $this->preset->id,
+            'nombres' => 'Juan Carlos',
+            'primer_apellido' => 'Perez',
+            'correo_electronico' => 'juan@test.com',
+            'telefono' => '3119999999',
+            'direccion' => 'Avenida Principal 12',
+            'pais' => 'Colombia',
+            'departamento_id' => $this->departamentoValle->id,
+            'ciudad_id' => $this->ciudadCali->id,
+        ], $extra);
+    }
+
+    /** Ajuste cliente 2026-11-03: "Otros" en Amortización exige especificar cuál. */
+    public function test_amortizacion_otros_exige_especificar(): void
+    {
+        Passport::actingAs($this->admin);
+        $otros = Amortizacion::firstOrCreate(['codigo' => 'OTROS'], ['nombre' => 'Otros']);
+
+        $this->postJson('/api/solicitudes-credito', $this->payloadSolicitudBasico(['amortizacion_id' => $otros->id]))
+            ->assertStatus(422)->assertJsonValidationErrors(['amortizacion_otro']);
+
+        $r = $this->postJson('/api/solicitudes-credito', $this->payloadSolicitudBasico([
+            'amortizacion_id' => $otros->id,
+            'amortizacion_otro' => 'Cuotas crecientes semestrales',
+        ]));
+        $r->assertStatus(201);
+        $this->assertSame('Cuotas crecientes semestrales', SolicitudCredito::latest('id')->first()->amortizacion_otro);
+    }
+
+    public function test_amortizacion_otro_se_descarta_si_no_es_otros(): void
+    {
+        Passport::actingAs($this->admin);
+
+        $this->postJson('/api/solicitudes-credito', $this->payloadSolicitudBasico(['amortizacion_otro' => 'basura']))
+            ->assertStatus(201);
+        $this->assertNull(SolicitudCredito::latest('id')->first()->amortizacion_otro);
+    }
+
     public function test_garantia_column_is_text_to_support_long_content(): void
     {
         $this->assertEquals(

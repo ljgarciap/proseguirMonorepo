@@ -151,6 +151,17 @@ class ActaComiteTest extends TestCase
         )->assertStatus(422)->assertJsonValidationErrors(['archivo']);
     }
 
+    /** Ajuste cliente 2026-11-03: la siguiente al acta 113 es la 114. */
+    public function test_consecutivo_continua_despues_del_acta_113(): void
+    {
+        \App\Models\ActaComite::create(['numero' => 113, 'estado' => 'aprobada']);
+        $this->crearCreditoEnComiteEvaluacion();
+
+        Passport::actingAs($this->coordinador);
+        $this->postJson('/api/actas-comite/generar', [], ['X-Active-Role' => 'coordinador_comercial'])
+            ->assertStatus(201)->assertJsonPath('numero', 114);
+    }
+
     public function test_generar_crea_acta_con_creditos_elegibles(): void
     {
         $credito = $this->crearCreditoEnComiteEvaluacion();
@@ -160,7 +171,7 @@ class ActaComiteTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonPath('estado', 'pendiente')
-            ->assertJsonPath('numero', 1)
+            ->assertJsonPath('numero', 113)
             ->assertJsonCount(1, 'solicitudes');
 
         $this->assertDatabaseHas('acta_comite_solicitudes', [

@@ -256,6 +256,11 @@ import Swal from 'sweetalert2';
                     <option *ngFor="let am of amortizaciones" [value]="am.id">{{ am.nombre }}</option>
                   </select>
                 </div>
+
+                <div class="pro-input-group" *ngIf="esAmortizacionOtros()">
+                  <label>¿Cuál amortización? <span class="required">*</span></label>
+                  <input type="text" name="amortizacion_otro" [(ngModel)]="form.amortizacion_otro" maxlength="255" required class="pro-input" placeholder="Especifique la amortización">
+                </div>
               </div>
 
               <div class="form-row one-col">
@@ -701,6 +706,7 @@ export class VisitasComponent implements OnInit {
     monto_solicitado: null,
     plazo: null,
     amortizacion_id: '',
+    amortizacion_otro: '',
     destino_recurso: '',
     garantia: '',
     fuente_pago: ''
@@ -913,6 +919,7 @@ export class VisitasComponent implements OnInit {
       this.form.ciudad_id = visit.ciudad_id || '';
       this.form.tipo_credito_id = visit.tipo_credito_id || '';
       this.form.amortizacion_id = visit.amortizacion_id || '';
+      this.form.amortizacion_otro = visit.amortizacion_otro || '';
       this.form.requiere_credito = !!visit.requiere_credito;
       // Visitas registradas antes de SCRUM-118 (14/07) solo tienen el texto
       // libre 'ciudad', sin departamento_id/ciudad_id — quedan sin
@@ -935,6 +942,7 @@ export class VisitasComponent implements OnInit {
         monto_solicitado: null,
         plazo: null,
         amortizacion_id: '',
+        amortizacion_otro: '',
         destino_recurso: '',
         garantia: '',
         fuente_pago: ''
@@ -948,11 +956,21 @@ export class VisitasComponent implements OnInit {
     this.editingId = null;
   }
 
+  // Ajuste cliente 2026-11-03: "Otros" exige especificar cuál amortización.
+  esAmortizacionOtros(): boolean {
+    const am = this.amortizaciones.find(a => String(a.id) === String(this.form.amortizacion_id));
+    return am?.codigo === 'OTROS';
+  }
+
   saveVisita() {
     // If requiring credit, validate fields manually too (additional frontend safety)
     if (this.form.requiere_credito) {
       if (!this.form.tipo_credito_id || !this.form.monto_solicitado || !this.form.plazo || !this.form.amortizacion_id || !this.form.destino_recurso || !this.form.fuente_pago) {
         Swal.fire('Validación', 'Por favor complete todos los campos obligatorios de la necesidad de crédito.', 'warning');
+        return;
+      }
+      if (this.esAmortizacionOtros() && !String(this.form.amortizacion_otro || '').trim()) {
+        Swal.fire('Validación', 'Especifique cuál es la amortización ("Otros").', 'warning');
         return;
       }
       if (this.form.monto_solicitado <= 0 || this.form.plazo <= 0) {

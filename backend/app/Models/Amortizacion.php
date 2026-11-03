@@ -12,4 +12,15 @@ class Amortizacion extends Model
         'nombre',
         'codigo'
     ];
+
+    public const CODIGO_OTROS = 'OTROS';
+
+    /** ¿El id corresponde a la opción "Otros" (exige especificar cuál)? */
+    public static function esOtros($id): bool
+    {
+        if (empty($id)) {
+            return false;
+        }
+        return static::where('id', $id)->where('codigo', self::CODIGO_OTROS)->exists();
+    }
 }

@@ -74,7 +74,7 @@
         <div class="form-group"><label>Tipo de crédito</label><p class="readonly-value">{{ solicitud?.tipo_credito?.nombre || '—' }}</p></div>
         <div class="form-group"><label>Monto solicitado</label><p class="readonly-value">${{ (credito.monto | number:'1.0-0') || '—' }}</p></div>
         <div class="form-group"><label>Plazo</label><p class="readonly-value">{{ credito.plazo_meses }} meses</p></div>
-        <div class="form-group"><label>Amortización</label><p class="readonly-value">{{ solicitud?.amortizacion?.nombre || '—' }}</p></div>
+        <div class="form-group"><label>Amortización</label><p class="readonly-value">{{ solicitud?.amortizacion?.nombre || '—' }}<ng-container *ngIf="solicitud?.amortizacion_otro"> — {{ solicitud.amortizacion_otro }}</ng-container></p></div>
       </div>
     </div>
 

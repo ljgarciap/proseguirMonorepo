@@ -78,12 +78,16 @@ class VisitaController extends Controller
             $rules['monto_solicitado'] = 'required|numeric|min:0.01';
             $rules['plazo'] = 'required|integer|min:1';
             $rules['amortizacion_id'] = 'required|exists:amortizaciones,id';
+            $rules['amortizacion_otro'] = [Rule::requiredIf(fn () => \App\Models\Amortizacion::esOtros($request->amortizacion_id)), 'nullable', 'string', 'max:255'];
             $rules['destino_recurso'] = 'required|string';
             $rules['garantia'] = 'nullable|string';
             $rules['fuente_pago'] = 'required|string';
         }
 
         $validated = $request->validate($rules);
+        if (!empty($validated['amortizacion_id']) && !\App\Models\Amortizacion::esOtros($validated['amortizacion_id'])) {
+            $validated['amortizacion_otro'] = null;
+        }
 
         // Check if selected client is active
         $cliente = Cliente::findOrFail($request->cliente_id);
@@ -97,6 +101,7 @@ class VisitaController extends Controller
             $validated['monto_solicitado'] = null;
             $validated['plazo'] = null;
             $validated['amortizacion_id'] = null;
+            $validated['amortizacion_otro'] = null;
             $validated['destino_recurso'] = null;
             $validated['garantia'] = null;
             $validated['fuente_pago'] = null;
@@ -140,12 +145,16 @@ class VisitaController extends Controller
             $rules['monto_solicitado'] = 'required|numeric|min:0.01';
             $rules['plazo'] = 'required|integer|min:1';
             $rules['amortizacion_id'] = 'required|exists:amortizaciones,id';
+            $rules['amortizacion_otro'] = [Rule::requiredIf(fn () => \App\Models\Amortizacion::esOtros($request->amortizacion_id)), 'nullable', 'string', 'max:255'];
             $rules['destino_recurso'] = 'required|string';
             $rules['garantia'] = 'nullable|string';
             $rules['fuente_pago'] = 'required|string';
         }
 
         $validated = $request->validate($rules);
+        if (!empty($validated['amortizacion_id']) && !\App\Models\Amortizacion::esOtros($validated['amortizacion_id'])) {
+            $validated['amortizacion_otro'] = null;
+        }
 
         // Check if selected client is active
         $cliente = Cliente::findOrFail($request->cliente_id);
@@ -159,6 +168,7 @@ class VisitaController extends Controller
             $validated['monto_solicitado'] = null;
             $validated['plazo'] = null;
             $validated['amortizacion_id'] = null;
+            $validated['amortizacion_otro'] = null;
             $validated['destino_recurso'] = null;
             $validated['garantia'] = null;
             $validated['fuente_pago'] = null;

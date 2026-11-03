@@ -103,7 +103,7 @@
                 </td>
                 <td>{{ req.tipo_credito?.nombre }}</td>
                 <td class="amount-cell">$ {{ req.monto_solicitado | number:'1.0-0':'es-CO' }}</td>
-                <td>{{ req.amortizacion?.nombre }}</td>
+                <td>{{ req.amortizacion?.nombre }}<ng-container *ngIf="req.amortizacion_otro"> — {{ req.amortizacion_otro }}</ng-container></td>
                 <td>
                   <div class="user-cell">
                     <span class="name">{{ req.usuario_registra?.name }}</span>
@@ -340,6 +340,12 @@
                 <option value="">Seleccione...</option>
                 <option *ngFor="let am of amortizaciones" [value]="am.id">{{ am.nombre }}</option>
               </select>
+            </div>
+
+            <div class="form-group" *ngIf="esAmortizacionOtros()">
+              <label>¿Cuál amortización? <span class="required">*</span></label>
+              <input type="text" [(ngModel)]="form.amortizacion_otro" name="amortizacion_otro" maxlength="255"
+                     [disabled]="isFromVisit && !canEditCondicionesFinancieras()" required class="pro-input" placeholder="Especifique la amortización">
             </div>
 
             <div class="form-group span-full">

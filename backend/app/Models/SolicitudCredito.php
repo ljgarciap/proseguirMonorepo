@@ -23,6 +23,7 @@ class SolicitudCredito extends Model
         'monto_solicitado',
         'plazo_meses',
         'amortizacion_id',
+        'amortizacion_otro',
         'destino_recurso',
         'garantia',
         'fuente_pago',
