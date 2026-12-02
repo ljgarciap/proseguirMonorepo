@@ -78,7 +78,8 @@ class RolesPermissionsSeeder extends Seeder
         ['clave' => 'upload', 'nombre' => 'Carga OCR', 'modulo' => 'OCR y Cargas', 'roles' => ['operativo']],
         ['clave' => 'contable', 'nombre' => 'Contable', 'modulo' => 'OCR y Cargas', 'roles' => ['operativo']],
         ['clave' => 'planilla', 'nombre' => 'Planilla', 'modulo' => 'OCR y Cargas', 'roles' => ['operativo']],
-        ['clave' => 'client-upload', 'nombre' => 'Mis Cargas (Cliente)', 'modulo' => 'OCR y Cargas', 'roles' => ['cliente']],
+        // 2026-12-02: sin roles — Mis Cargas oculta al cliente (ver migración 2026_12_02_100000). Reactivable desde Roles y Permisos.
+        ['clave' => 'client-upload', 'nombre' => 'Mis Cargas (Cliente)', 'modulo' => 'OCR y Cargas', 'roles' => []],
         ['clave' => 'validation', 'nombre' => 'Validación de Cargas', 'modulo' => 'OCR y Cargas', 'roles' => ['operativo', 'gerente']],
 
         // Crédito Ordinario

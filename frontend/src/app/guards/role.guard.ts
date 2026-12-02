@@ -39,7 +39,9 @@ export const roleGuard: CanActivateFn = (route, state) => {
   // Redirect to appropriate home if not authorized for this specific route
   const role = authService.getActiveRole();
   if (role === 'cliente') {
-    router.navigate(['/client-upload']);
+    // 2026-12-02: Mis Cargas oculta al cliente (permiso client-upload
+    // revocado) — su inicio es Mis Créditos.
+    router.navigate(['/creditos']);
   } else if (role === 'coordinador_comercial') {
     router.navigate(['/solicitudes-credito']);
   } else if (role === 'ingeniero') {

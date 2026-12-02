@@ -453,7 +453,8 @@ export class AppComponent implements OnInit, OnDestroy {
     this.showUserMenu = false;
     this.checkPendingTasks();
     if (role === 'cliente') {
-      this.router.navigate(['/client-upload']);
+      // 2026-12-02: Mis Cargas oculta al cliente — su inicio es Mis Créditos.
+      this.router.navigate(['/creditos']);
     } else if (role === 'coordinador_comercial') {
       this.router.navigate(['/solicitudes-credito']);
     } else if (role === 'ingeniero') {
