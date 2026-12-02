@@ -257,6 +257,106 @@ class DocumentosCreditoProteccionTest extends TestCase
         $this->assertSame('subido', DocumentRequestItem::sole()->estado);
     }
 
+    // --- Vincular cargas de Mis Cargas a la Etapa 1 de un crédito ---
+
+    /** Crédito sin lista de Etapa 1 (caso prod #15) + 2 cargas del cliente en Mis Cargas. */
+    private function creditoSinListaConCargas(): array
+    {
+        Storage::fake('local');
+        [$credito, , , , $docRequest] = $this->creditoConDocumento('revision_documental');
+        $docRequest->items()->delete();
+        $docRequest->delete();
+        $credito->documentos = [];
+        $credito->save();
+        Storage::disk('public')->deleteDirectory("credito_documentos/{$credito->id}");
+
+        $uploads = collect(['Renta 2025.pdf', 'Camara comercio.pdf'])->map(function ($nombre, $i) {
+            Storage::put("client_uploads/hash{$i}.pdf", "contenido {$i}");
+            return \App\Models\ClientUpload::create([
+                'user_id' => $this->cliente->id, 'upload_role' => 'cliente',
+                'filename' => "client_uploads/hash{$i}.pdf", 'original_name' => $nombre,
+                'status' => 'pendiente', 'ocr_status' => 'exitoso',
+            ]);
+        });
+
+        return [$credito->fresh(), $uploads];
+    }
+
+    public function test_vincular_cargas_en_dry_run_no_escribe_nada(): void
+    {
+        [$credito, $uploads] = $this->creditoSinListaConCargas();
+
+        $this->artisan('creditos:vincular-cargas-cliente', ['credito' => $credito->id, '--upload' => $uploads->pluck('id')->all()])
+            ->assertSuccessful();
+
+        $this->assertSame(0, DocumentRequest::count());
+        $this->assertSame(0, DocumentRequestItem::count());
+        $this->assertSame([], Storage::disk('public')->allFiles("credito_documentos/{$credito->id}"));
+    }
+
+    public function test_vincular_cargas_crea_la_lista_de_etapa1_y_deja_los_documentos_visibles_en_el_credito(): void
+    {
+        [$credito, $uploads] = $this->creditoSinListaConCargas();
+
+        $this->artisan('creditos:vincular-cargas-cliente', ['credito' => $credito->id, '--upload' => $uploads->pluck('id')->all(), '--apply' => true])
+            ->assertSuccessful();
+
+        $credito->refresh()->load('solicitudCredito.documentRequest');
+        $lista = $credito->solicitudCredito->documentRequest;
+        $this->assertNotNull($lista);
+        $this->assertSame('inicial', $lista->etapa);
+
+        $items = DocumentRequestItem::orderBy('id')->get();
+        $this->assertSame(['Renta 2025', 'Camara comercio'], $items->pluck('nombre_personalizado')->all());
+        $this->assertSame($uploads->pluck('id')->all(), $items->pluck('client_upload_id')->all());
+        $this->assertSame(['subido', 'subido'], $items->pluck('estado')->all());
+        $this->assertNull($items->first()->descripcion_personalizada);
+
+        $docs = $credito->documentos_raw;
+        $ruta = "credito_documentos/{$credito->id}/Renta 2025.pdf";
+        $this->assertSame([$ruta], $docs['req_item_' . $items->first()->id]);
+        $this->assertSame('contenido 0', Storage::disk('public')->get($ruta));
+        // La carga original en Mis Cargas no se toca.
+        $this->assertTrue(Storage::exists('client_uploads/hash0.pdf'));
+        $this->assertSame('client_uploads/hash0.pdf', $uploads->first()->fresh()->filename);
+        $this->assertSame(1, ActivityLog::where('accion', 'cargas_cliente_vinculadas_a_credito')->count());
+    }
+
+    public function test_vincular_cargas_es_idempotente_y_omite_cargas_ajenas_o_sin_archivo(): void
+    {
+        [$credito, $uploads] = $this->creditoSinListaConCargas();
+        $ajena = \App\Models\ClientUpload::create([
+            'user_id' => $this->admin->id, 'upload_role' => 'cliente', 'filename' => 'client_uploads/otro.pdf',
+            'original_name' => 'otro.pdf', 'status' => 'pendiente', 'ocr_status' => 'exitoso',
+        ]);
+        Storage::put('client_uploads/otro.pdf', 'x');
+        $sinArchivo = \App\Models\ClientUpload::create([
+            'user_id' => $this->cliente->id, 'upload_role' => 'cliente', 'filename' => 'client_uploads/no-existe.pdf',
+            'original_name' => 'perdido.pdf', 'status' => 'pendiente', 'ocr_status' => 'exitoso',
+        ]);
+        $ids = [...$uploads->pluck('id')->all(), $ajena->id, $sinArchivo->id];
+
+        $this->artisan('creditos:vincular-cargas-cliente', ['credito' => $credito->id, '--upload' => $ids, '--apply' => true])->assertSuccessful();
+        $this->artisan('creditos:vincular-cargas-cliente', ['credito' => $credito->id, '--upload' => $ids, '--apply' => true])->assertSuccessful();
+
+        $this->assertSame(2, DocumentRequestItem::count());
+        $this->assertSame(1, DocumentRequest::count());
+        $this->assertCount(2, $credito->fresh()->documentos_raw);
+        $this->assertCount(2, Storage::disk('public')->allFiles("credito_documentos/{$credito->id}"));
+    }
+
+    public function test_vincular_cargas_no_pisa_un_archivo_con_el_mismo_nombre(): void
+    {
+        [$credito, $uploads] = $this->creditoSinListaConCargas();
+        Storage::disk('public')->put("credito_documentos/{$credito->id}/Renta 2025.pdf", 'previo');
+
+        $this->artisan('creditos:vincular-cargas-cliente', ['credito' => $credito->id, '--upload' => [$uploads->first()->id], '--apply' => true])
+            ->assertSuccessful();
+
+        $this->assertSame('previo', Storage::disk('public')->get("credito_documentos/{$credito->id}/Renta 2025.pdf"));
+        $this->assertSame('contenido 0', Storage::disk('public')->get("credito_documentos/{$credito->id}/Renta 2025 (2).pdf"));
+    }
+
     // --- Mis Cargas oculta al cliente ---
 
     public function test_cliente_no_tiene_permiso_mis_cargas_y_la_migracion_lo_revoca(): void

@@ -73,7 +73,7 @@ class ReconstruirDocumentosCreditoHuerfanos extends Command
                 continue;
             }
 
-            $estadoItem = $this->estadoSegunEtapa($credito);
+            $estadoItem = self::estadoSegunEtapa($credito);
             $renombres = [];
 
             foreach ($huerfanas as $clave) {
@@ -179,7 +179,7 @@ class ReconstruirDocumentosCreditoHuerfanos extends Command
         }, array_filter($lista)));
     }
 
-    private function estadoSegunEtapa(CreditoOrdinario $credito): string
+    public static function estadoSegunEtapa(CreditoOrdinario $credito): string
     {
         if (in_array($credito->estado, self::ESTADOS_ETAPA_1, true)) {
             return 'subido';
