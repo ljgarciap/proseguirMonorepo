@@ -6,7 +6,9 @@
 #   1. Dump completo de MySQL (mysqldump dentro de factoring_db)
 #   2. tar de backend/storage/app/public (documentos subidos, PDFs de
 #      actas/firmas — viven en el filesystem del host, NO en un volumen
-#      Docker, ver docker-compose.yml)
+#      Docker, ver docker-compose.yml) y backend/storage/app/private
+#      (cargas de "Mis Cargas" en client_uploads/, disco por defecto de
+#      Laravel — hasta 2026-12-02 quedaban fuera del backup)
 #
 # Frecuencia (ajustada 2026-08-26, a pedido de Luis): 2 veces al día, vía
 # cron — 1:00 PM y 11:00 PM hora Colombia (UTC-5 todo el año, sin horario de
@@ -61,7 +63,7 @@ echo "$LOG_TAG Dump de BD: $DUMP_FILE ($(du -h "$DUMP_FILE" | cut -f1))"
 
 # 2. tar de documentos subidos
 STORAGE_FILE="$BACKUP_DIR/storage_${FECHA}.tar.gz"
-tar -czf "$STORAGE_FILE" -C "$APP_DIR/backend/storage/app" public
+tar -czf "$STORAGE_FILE" -C "$APP_DIR/backend/storage/app" --exclude=private/temp public private
 echo "$LOG_TAG Documentos: $STORAGE_FILE ($(du -h "$STORAGE_FILE" | cut -f1))"
 
 # 3. Rotación local — ring buffer de $RETENTION_BACKUPS archivos por tipo

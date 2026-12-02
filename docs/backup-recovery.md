@@ -9,6 +9,7 @@ SCRUM-247. Antes de esto no existía ningún backup en producción (verificado p
 |---|---|---|
 | Base de datos (MySQL 8.0) | volumen Docker `mysql_data` | `mysqldump` completo, comprimido |
 | Documentos subidos (créditos, actas, firmas) | `backend/storage/app/public`, filesystem del host (bind mount, NO volumen Docker) | `tar.gz` del directorio |
+| Cargas de clientes ("Mis Cargas", `client_uploads/`) | `backend/storage/app/private`, filesystem del host — incluido desde 2026-12-02 (antes NO se respaldaba) | mismo `tar.gz` que `public` (sin `private/temp`) |
 
 ## Política (ajustada 2026-08-26, a pedido de Luis)
 
@@ -80,7 +81,8 @@ docker exec -i factoring_db sh -c 'exec mysql -u root -p"$MYSQL_ROOT_PASSWORD" f
 ```bash
 cd /home/admpsl/apps/proseguir/backend/storage/app
 tar -xzf ~/backups/proseguir/storage_YYYY-MM-DD_HHMMSS.tar.gz
-# recrea el directorio 'public' con los documentos del momento del backup
+# recrea los directorios 'public' y 'private' con los documentos del momento
+# del backup (los backups anteriores a 2026-12-02 solo traen 'public')
 ```
 
 ## Prueba de restauración real (drill) — no asumir que un backup sirve porque corrió sin error
