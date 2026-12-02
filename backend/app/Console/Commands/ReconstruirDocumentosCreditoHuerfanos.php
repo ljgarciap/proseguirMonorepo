@@ -42,8 +42,6 @@ class ReconstruirDocumentosCreditoHuerfanos extends Command
         'completar_solicitud_constructor',
     ];
 
-    public const DESCRIPCION_RECONSTRUIDO = 'Documento recuperado el 2026-12-02: el requisito original se eliminó del catálogo y el registro se había perdido. El nombre se tomó del archivo cargado.';
-
     public function handle(ActivityLogService $activityLog): int
     {
         $apply = (bool) $this->option('apply');
@@ -113,7 +111,9 @@ class ReconstruirDocumentosCreditoHuerfanos extends Command
                             'document_request_id' => $docRequest->id,
                             'document_requirement_id' => null,
                             'nombre_personalizado' => mb_substr($renombres[$clave]['nombre'], 0, 255),
-                            'descripcion_personalizada' => self::DESCRIPCION_RECONSTRUIDO,
+                            // Sin descripción: el cliente la ve en Mis Créditos; la
+                            // traza de la recuperación queda en el log de actividad.
+                            'descripcion_personalizada' => null,
                             'client_upload_id' => $this->clientUploadId($renombres[$clave]['rutas'][0]),
                             'estado' => $estadoItem,
                         ]);

@@ -113,12 +113,8 @@ class ListasRestrictivasSarlaftTest extends TestCase
             'correo_notificacion' => 'sarlaft.cliente@test.com',
             'asunto_notificacion' => 'Documentación Crédito',
             'mensaje_notificacion' => 'Por favor adjunta los archivos.',
-            // NOTA: SolicitudCreditoController::store() accede a
-            // $validated['document_preset_id'] sin operador ?? (bug
-            // preexistente, no introducido por SCRUM-128 — ver reporte
-            // final). Hay que mandar la clave explícita en null para
-            // no disparar "Undefined array key".
-            'document_preset_id' => null,
+            // Plantilla obligatoria al registrar desde 2026-12-02.
+            'document_preset_id' => $this->presetConRequisito()->id,
             'nombres' => 'Sarlaft',
             'primer_apellido' => 'Test',
             'correo_electronico' => 'sarlaft.cliente@test.com',
@@ -137,12 +133,16 @@ class ListasRestrictivasSarlaftTest extends TestCase
 
         Passport::actingAs($this->coordinador);
 
-        // El expediente de Etapa 1 debe estar completo antes de aprobar (SCRUM-142).
-        foreach (['formulario_solicitud', 'documentos_identidad', 'estados_financieros', 'certificados_laborales'] as $campo) {
+        // El expediente de Etapa 1 debe estar completo antes de aprobar
+        // (SCRUM-142). Con plantilla obligatoria (2026-12-02) los documentos
+        // de Etapa 1 son los ítems de la plantilla ('req_item_{id}').
+        $campos = $credito->solicitudCredito->documentRequest->items->map(fn ($i) => 'req_item_' . $i->id)->all();
+        $this->assertNotEmpty($campos);
+        foreach ($campos as $campo) {
             $this->postJson("/api/creditos/{$credito->id}/transition", [
                 'accion' => 'subir_archivo',
                 'campo_documento' => $campo,
-                'archivo' => $this->pdf("$campo.pdf"),
+                'archivos' => [$this->pdf("$campo.pdf")],
             ], ['X-Active-Role' => 'coordinador_comercial'])->assertStatus(200);
         }
 
@@ -154,6 +154,14 @@ class ListasRestrictivasSarlaftTest extends TestCase
             ->assertJsonPath('estado', 'sarlaft_control_interno');
 
         return $credito->fresh();
+    }
+
+    private function presetConRequisito(): \App\Models\DocumentPreset
+    {
+        $preset = \App\Models\DocumentPreset::create(['nombre' => 'Preset SARLAFT', 'descripcion' => 'x']);
+        $preset->requirements()->attach(\App\Models\DocumentRequirement::create(['nombre' => 'RUT', 'activo' => true])->id);
+
+        return $preset;
     }
 
     private function pdf(string $name = 'sintesis.pdf'): UploadedFile

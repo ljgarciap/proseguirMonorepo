@@ -79,7 +79,16 @@ class SolicitudCreditoController extends Controller
             'correo_notificacion' => ['required', 'string', new MultipleEmails()],
             'asunto_notificacion' => 'required|string',
             'mensaje_notificacion' => 'required|string',
-            'document_preset_id' => 'nullable|exists:document_presets,id',
+            // 2026-12-02 (decisión de Luis): obligatorio y con al menos un
+            // requisito. Sin plantilla no se crea la lista de Etapa 1 (bloque
+            // 4 de abajo) y, con "Mis Cargas" oculta al cliente, el cliente
+            // quedaba sin ningún lugar para cargar documentos (caso prod
+            // CO-2026-QS8P13).
+            'document_preset_id' => ['required', 'exists:document_presets,id', function ($attribute, $value, $fail) {
+                if (!DocumentPreset::whereKey($value)->whereHas('requirements')->exists()) {
+                    $fail('La plantilla documental seleccionada no tiene requisitos. Elija otra o configúrela en Config Requisitos.');
+                }
+            }],
         ];
 
         // SCRUM-185: 'cliente_id' viene vacío cuando se registra un cliente
