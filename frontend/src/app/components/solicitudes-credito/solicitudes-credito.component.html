@@ -425,10 +425,10 @@
             </div>
 
             <div class="form-group span-full">
-              <label>Seleccionar Preset de Documentación Requerida</label>
-              <select [(ngModel)]="selectedPresetId" name="selectedPresetId" (change)="onPresetChange()" class="pro-input">
-                <option value="">-- Sin preset (No requiere adjuntos en este correo) --</option>
-                <option *ngFor="let p of presets" [value]="p.id">{{ p.nombre }}</option>
+              <label>Seleccionar Preset de Documentación Requerida <span class="required" *ngIf="!isEditingSolicitud">*</span></label>
+              <select [(ngModel)]="selectedPresetId" name="selectedPresetId" (change)="onPresetChange()" class="pro-input" [required]="!isEditingSolicitud">
+                <option [ngValue]="null" disabled>-- Seleccione la plantilla de documentos --</option>
+                <option *ngFor="let p of presets" [ngValue]="p.id">{{ p.nombre }}</option>
               </select>
             </div>
           </div>

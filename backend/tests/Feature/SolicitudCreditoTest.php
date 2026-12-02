@@ -430,6 +430,7 @@ class SolicitudCreditoTest extends TestCase
         Passport::actingAs($this->admin);
 
         $payload = [
+            'document_preset_id' => $this->preset->id,
             'tipo_credito_id' => $this->creditoOrdinario->id,
             'monto_solicitado' => 15000000,
             'plazo_meses' => 12,
@@ -835,6 +836,7 @@ class SolicitudCreditoTest extends TestCase
         Passport::actingAs($this->admin);
 
         $payload = [
+            'document_preset_id' => $this->preset->id,
             'cliente_id' => $this->clientNatural->id,
             'tipo_credito_id' => $this->tipoConstructor->id,
             'proyecto' => 'Torres del Valle',
@@ -1230,5 +1232,26 @@ class SolicitudCreditoTest extends TestCase
             'tipo_credito_id' => $this->tipoConstructor->id,
             'monto_solicitado' => 45000000.00,
         ]);
+    }
+
+    public function test_store_sin_plantilla_documental_falla_422(): void
+    {
+        Passport::actingAs($this->admin);
+        $payload = $this->payloadSolicitudBasico();
+        unset($payload['document_preset_id']);
+
+        $this->postJson('/api/solicitudes-credito', $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('document_preset_id');
+    }
+
+    public function test_store_con_plantilla_sin_requisitos_falla_422(): void
+    {
+        Passport::actingAs($this->admin);
+        $vacia = DocumentPreset::create(['nombre' => 'Vacía', 'descripcion' => 'x']);
+
+        $this->postJson('/api/solicitudes-credito', $this->payloadSolicitudBasico(['document_preset_id' => $vacia->id]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('document_preset_id');
     }
 }

@@ -496,6 +496,10 @@ export class SolicitudesCreditoComponent implements OnInit {
     if (this.isTipoCreditoConstructor() && (!this.form.proyecto || !this.form.proyecto_direccion || !this.form.proyecto_departamento_id || !this.form.proyecto_ciudad_id)) return false;
     if (!this.form.destino_recurso || !this.form.fuente_pago) return false;
     if (!this.form.correo_notificacion || !this.form.asunto_notificacion || !this.form.mensaje_notificacion) return false;
+    // 2026-12-02: sin plantilla el crédito nace sin lista de documentos de
+    // Etapa 1 y el cliente (sin "Mis Cargas") no tendría dónde cargarlos.
+    // Solo al registrar: la edición no cambia la plantilla.
+    if (!this.isEditingSolicitud && !this.selectedPresetId) return false;
 
     // Check email format — uno o más correos separados por coma y/o punto y
     // coma (SCRUM-347); un solo regex sobre el string completo nunca acepta
