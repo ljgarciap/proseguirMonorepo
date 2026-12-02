@@ -97,7 +97,10 @@ export class DocumentConfigComponent implements OnInit {
   deleteRequirement(id: number) {
     Swal.fire({
       title: '¿Eliminar Requisito?',
-      text: 'Esta acción borrará el requisito de forma permanente.',
+      // 2026-12-02: si algún crédito ya usa el requisito, el backend lo
+      // desactiva en vez de borrarlo (antes se borraban en cascada los
+      // documentos de esos créditos).
+      text: 'Si ningún crédito lo usa, se borrará de forma permanente. Si ya está en uso, se desactivará y se retirará de las plantillas, y los créditos conservarán sus documentos.',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Sí, eliminar',
@@ -106,8 +109,12 @@ export class DocumentConfigComponent implements OnInit {
     }).then(result => {
       if (result.isConfirmed) {
         this.http.delete(`${environment.apiUrl}/document-requirements/${id}`).subscribe({
-          next: () => {
-            Swal.fire('Eliminado', 'Requisito de documento borrado.', 'success');
+          next: (res: any) => {
+            if (res?.desactivado) {
+              Swal.fire('Desactivado', res.message, 'info');
+            } else {
+              Swal.fire('Eliminado', 'Requisito de documento borrado.', 'success');
+            }
             this.loadRequirements();
             this.loadPresets(); // Update presets requirement list
           },
@@ -120,6 +127,19 @@ export class DocumentConfigComponent implements OnInit {
   }
 
   // --- Presets Logic ---
+
+  // 2026-12-02: un requisito desactivado no se ofrece para plantillas nuevas,
+  // salvo que la plantilla que se edita ya lo tenga (para poder quitarlo).
+  // Devuelve los mismos objetos de `requirements` (sin crear nuevos), con
+  // trackBy en la plantilla — ver gotcha de ngFor sobre métodos (SCRUM-187).
+  requirementsParaPlantilla(): any[] {
+    return this.requirements.filter(r => r.activo || this.presetForm.requirements.includes(r.id));
+  }
+
+  trackByRequirementId(_: number, req: any): number {
+    return req.id;
+  }
+
   loadPresets() {
     this.http.get<any[]>(`${environment.apiUrl}/document-presets`).subscribe(res => {
       this.presets = res;
@@ -183,7 +203,7 @@ export class DocumentConfigComponent implements OnInit {
   deletePreset(id: number) {
     Swal.fire({
       title: '¿Eliminar Plantilla?',
-      text: 'Esta acción borrará la plantilla permanentemente.',
+      text: 'Se borrará la plantilla. Los créditos que ya la usaron conservan sus documentos.',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Sí, eliminar',

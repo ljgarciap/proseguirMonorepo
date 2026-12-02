@@ -139,7 +139,7 @@
         <div class="requirements-selection-section">
           <h5>Seleccionar Requisitos Incluidos:</h5>
           <div class="checkbox-grid">
-            <div class="checkbox-item" *ngFor="let req of requirements" [class.selected]="presetForm.requirements.includes(req.id)">
+            <div class="checkbox-item" *ngFor="let req of requirementsParaPlantilla(); trackBy: trackByRequirementId" [class.selected]="presetForm.requirements.includes(req.id)">
               <label>
                 <input type="checkbox" [checked]="presetForm.requirements.includes(req.id)" (change)="toggleRequirementInPreset(req.id)">
                 <span>{{ req.nombre }}</span>

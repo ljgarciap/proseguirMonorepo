@@ -84,13 +84,13 @@ describe('roleGuard', () => {
 
   // --- Autenticado pero sin el permiso — redirecciones por rol ---
 
-  it('redirige cliente a /client-upload', () => {
+  it('redirige cliente a /creditos (Mis Cargas oculta, 2026-12-02)', () => {
     authSpy.isAuthenticated.and.returnValue(true);
     authSpy.hasPermission.and.returnValue(false);
     authSpy.getActiveRole.and.returnValue('cliente');
 
     expect(run('users')).toBeFalse();
-    expect(router.navigate).toHaveBeenCalledWith(['/client-upload']);
+    expect(router.navigate).toHaveBeenCalledWith(['/creditos']);
   });
 
   it('redirige coordinador_comercial a /solicitudes-credito', () => {

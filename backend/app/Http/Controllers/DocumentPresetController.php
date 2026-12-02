@@ -3,10 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\DocumentPreset;
+use App\Services\ActivityLog\ActivityLogService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class DocumentPresetController extends Controller
 {
+    public function __construct(private ActivityLogService $activityLog)
+    {
+    }
+
     public function index()
     {
         return response()->json(DocumentPreset::with('requirements')->orderBy('nombre')->get());
@@ -57,11 +63,29 @@ class DocumentPresetController extends Controller
         return response()->json($preset->load('requirements'));
     }
 
-    public function destroy($id)
+    /**
+     * Borrar una plantilla NO toca los documentos de los créditos: al
+     * crear una solicitud, los ítems se copian a document_request_items y
+     * document_requests.preset_id es nullOnDelete con preset_nombre como
+     * snapshot (cubierto por DocumentosCreditoProteccionTest). Solo se
+     * agrega la traza de auditoría, que antes no existía (2026-12-02).
+     */
+    public function destroy(Request $request, $id)
     {
         $preset = DocumentPreset::findOrFail($id);
+        $nombre = $preset->nombre;
         $preset->requirements()->detach();
         $preset->delete();
+
+        $this->activityLog->registrar(
+            'plantilla_documentos_eliminada',
+            "Se eliminó la plantilla de documentos \"{$nombre}\". Los créditos que la usaron conservan sus documentos.",
+            Auth::user(),
+            null,
+            ['preset_id' => (int) $id],
+            $request,
+        );
+
         return response()->json(['message' => 'Preset de documentos eliminado correctamente.']);
     }
 }
